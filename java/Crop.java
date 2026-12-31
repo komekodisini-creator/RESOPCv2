@@ -1,8 +1,11 @@
 import android.app.Activity;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
@@ -57,6 +60,7 @@ public class Crop implements Runnable {
         int width = Math.min(m.widthPixels, Math.round(m.heightPixels * ratio));
         Window w = a.getWindow();
         WindowManager.LayoutParams lp = w.getAttributes();
+        hideBars(w);
         if (lp.width == width) return;
 
         lp.width = width;
@@ -74,6 +78,23 @@ public class Crop implements Runnable {
                 out.write(s + "\n");
             }
         }
+    }
+
+    // sembunyikan status bar dan tombol navigasi, diulang tiap detik
+    @SuppressWarnings("deprecation")
+    private static void hideBars(Window w) {
+        w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        w.getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        if (Build.VERSION.SDK_INT >= 30 && w.getInsetsController() != null) {
+            w.getInsetsController().hide(WindowInsets.Type.systemBars());
+        }
+        w.setStatusBarColor(0xFF000000);
     }
 
     // isi file: ratio=16:9
