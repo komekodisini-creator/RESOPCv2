@@ -8,6 +8,7 @@ MYMOD(com.cuy.crop169, Crop169, 2.0, Cuy)
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, "Crop169", __VA_ARGS__)
 
 static JNIEnv* (*GetEnv)() = nullptr;
+static int (*ScreenH)() = nullptr;
 
 static bool Gagal(JNIEnv* env)
 {
@@ -46,7 +47,7 @@ static void Jalankan(JNIEnv* env)
     env->PopLocalFrame(nullptr);
 }
 
-// hook ini cuma dipakai buat numpang di thread game, nilainya tidak diubah
+// numpang di thread game, sekaligus membatasi lebar layar
 DECL_HOOK(int, ScreenW)
 {
     static bool sudah = false;
@@ -59,7 +60,10 @@ DECL_HOOK(int, ScreenW)
             Jalankan(env);
         }
     }
-    return ScreenW();
+    // laporkan lebar 16:9 sejak awal supaya UI client tidak memakai lebar penuh
+    int full = ScreenW();
+    int target = ScreenH ? ScreenH() * 16 / 9 : 0;
+    return (target > 0 && full > target) ? target : full;
 }
 
 ON_MOD_LOAD()
@@ -73,5 +77,6 @@ ON_MOD_LOAD()
         LOG("simbol tidak ketemu");
         return;
     }
+    ScreenH = (int (*)())aml->GetSym(game, "_Z18OS_ScreenGetHeightv");
     HOOKSYM(ScreenW, game, "_Z17OS_ScreenGetWidthv");
 }
